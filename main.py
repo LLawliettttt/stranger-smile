@@ -26,18 +26,27 @@ OUTPUT_PATH = "/output/entry.txt"
 MAX_CHARS = 280
 
 
-def validate(sentence: str) -> None:
+def _check_nonempty(sentence: str) -> str:
     if not sentence or not sentence.strip():
         raise ValueError("entry is empty or only whitespace")
+    return sentence.strip()
+
+
+def _check_length(sentence: str) -> None:
     if len(sentence) > MAX_CHARS:
         raise ValueError(
             f"entry is {len(sentence)} characters, over the {MAX_CHARS} limit"
         )
+
+
+def _check_single_sentence(stripped: str) -> None:
     # Exactly one sentence: a single terminal mark, and only at the end.
-    stripped = sentence.strip()
     terminals = re.findall(r"[.!?]", stripped)
     if len(terminals) != 1 or not stripped.endswith((".", "!", "?")):
         raise ValueError("entry must be exactly one sentence")
+
+
+def _check_no_link_or_wallet(stripped: str) -> None:
     # No links.
     lowered = stripped.lower()
     if "://" in lowered or "www." in lowered:
@@ -45,6 +54,13 @@ def validate(sentence: str) -> None:
     # No wallet addresses.
     if re.search(r"\b0x[0-9a-fA-F]{4,}\b", stripped):
         raise ValueError("entry must not contain a wallet address")
+
+
+def validate(sentence: str) -> None:
+    stripped = _check_nonempty(sentence)
+    _check_length(sentence)
+    _check_single_sentence(stripped)
+    _check_no_link_or_wallet(stripped)
 
 
 def main() -> None:
